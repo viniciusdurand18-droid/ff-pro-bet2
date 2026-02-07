@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h1>
+        
+    </h1>
+</body>
+</html><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FF PRO BET</title>
+
+<style>
+:root{
+    --rosa:#ff5fa2;
+    --rosa-dark:#ff3b8d;
+    --verde:#2ecc71;
+    --vermelho:#e74c3c;
+    --bg:#000;
+    --card:#141414;
+}
+
+*{
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
+
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(180deg,#111,#000);
+    font-family:Arial,Helvetica,sans-serif;
+    color:#fff;
+}
+
+.card{
+    width:100%;
+    max-width:380px;
+    padding:18px;
+    background:var(--card);
+    border-radius:18px;
+    box-shadow:0 0 25px #000;
+}
+
+h2,h3{
+    text-align:center;
+    margin:8px 0 14px;
+}
+
+input,button{
+    width:100%;
+    padding:14px;
+    margin:6px 0;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+}
+
+input{
+    background:#222;
+    color:#fff;
+    text-align:center;
+}
+
+button{
+    font-weight:bold;
+    cursor:pointer;
+}
+
+/* CORES */
+.btn{
+    background:linear-gradient(135deg,var(--rosa),var(--rosa-dark));
+    color:#000;
+}
+
+.btn-win{
+    background:var(--verde);
+    color:#000;
+}
+
+.btn-lose{
+    background:var(--vermelho);
+    color:#fff;
+}
+
+.btn-exit{
+    background:var(--vermelho);
+    color:#fff;
+}
+
+/* RGB */
+.rgb{
+    background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta,red);
+    background-size:400% 400%;
+    animation:rgb 3s linear infinite;
+    color:#000;
+}
+@keyframes rgb{
+    0%{background-position:0%}
+    100%{background-position:400%}
+}
+
+/* APOSTAS */
+.apostas{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    margin:10px 0;
+}
+
+.apostas button{
+    background:#1f1f1f;
+    color:#fff;
+    font-size:14px;
+    padding:14px 0;
+}
+
+.apostas button.active{
+    outline:2px solid var(--rosa);
+}
+
+/* TEXTO */
+small{
+    color:#ccc;
+    font-size:13px;
+    line-height:1.4;
+}
+
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+    <h2 class="rgb">🔥 FF PRO BET</h2>
+    <input id="loginUser" placeholder="Usuário">
+    <input id="loginPass" type="password" placeholder="Senha">
+    <button class="btn" onclick="login()">ENTRAR</button>
+    <button class="btn" onclick="register()">CADASTRAR</button>
+</div>
+
+<!-- APP -->
+<div class="card hidden" id="appBox">
+    <h3 class="rgb">🔥 FF PRO BET</h3>
+
+    <input id="saldo" disabled>
+
+    <input id="deposito" type="number" inputmode="numeric" placeholder="Valor do depósito">
+    <button class="btn" onclick="depositar()">💳 DEPOSITAR</button>
+
+    <div class="apostas">
+        <button onclick="apostar(1.5,this)">1,50</button>
+        <button onclick="apostar(2.5,this)">2,50</button>
+        <button onclick="apostar(3.5,this)">3,50</button>
+        <button onclick="apostar(5.5,this)">5,50</button>
+        <button onclick="apostar(10.5,this)">10,50</button>
+        <button onclick="apostar(20.5,this)">20,50</button>
+        <button onclick="apostar(50.5,this)">50,50</button>
+    </div>
+
+    <button class="btn-win" onclick="ganhou()">✅ GANHOU</button>
+    <button class="btn-lose" onclick="perdeu()">❌ PERDEU</button>
+
+    <div id="historico"></div>
+    <div id="estatisticas"></div>
+
+    <button class="rgb" onclick="resetarSaldo()">🔄 RESETAR SALDO</button>
+    <button class="btn-exit" onclick="logout()">🚪 SAIR</button>
+</div>
+
+<script>
+const premios={1.5:2,2.5:4,3.5:6,5.5:10,10.5:20,20.5:40,50.5:100};
+let apostaAtual=null;
+let usuarioAtual=null;
+
+const getUsers=()=>JSON.parse(localStorage.getItem("users")||"[]");
+const saveUsers=u=>localStorage.setItem("users",JSON.stringify(u));
+
+function fix(u){
+    if(!u.stats) u.stats={deposito:0,ganho:0,perda:0};
+    if(!u.hist) u.hist=[];
+    if(typeof u.saldo!=="number") u.saldo=0;
+    return u;
+}
+
+/* AUTH */
+function register(){
+    let u=loginUser.value.trim(),p=loginPass.value.trim();
+    if(!u||!p) return alert("Preencha tudo");
+    let users=getUsers();
+    if(users.find(x=>x.user===u)) return alert("Usuário já existe");
+    users.push(fix({user:u,pass:p,saldo:0}));
+    saveUsers(users);
+    alert("Cadastro feito");
+}
+
+function login(){
+    let u=getUsers().find(x=>x.user===loginUser.value && x.pass===loginPass.value);
+    if(!u) return alert("Dados inválidos");
+    usuarioAtual=fix(u);
+    localStorage.setItem("logado",usuarioAtual.user);
+    abrirApp();
+}
+
+function logout(){
+    localStorage.removeItem("logado");
+    location.reload();
+}
+
+/* APP */
+function abrirApp(){
+    loginBox.classList.add("hidden");
+    appBox.classList.remove("hidden");
+    atualizar();
+}
+
+function apostar(v,b){
+    if(apostaAtual) return alert("Finalize a aposta");
+    if(usuarioAtual.saldo<v) return alert("Saldo insuficiente");
+    apostaAtual=v;
+    usuarioAtual.saldo-=v;
+    document.querySelectorAll(".apostas button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    atualizar();
+}
+
+function ganhou(){
+    if(!apostaAtual) return alert("Faça uma aposta");
+    usuarioAtual.saldo+=premios[apostaAtual];
+    usuarioAtual.stats.ganho+=premios[apostaAtual];
+    fim("✅ Ganhou");
+}
+
+function perdeu(){
+    if(!apostaAtual) return alert("Faça uma aposta");
+    usuarioAtual.stats.perda+=apostaAtual;
+    fim("❌ Perdeu");
+}
+
+function fim(t){
+    usuarioAtual.hist.unshift(`${t} | ${apostaAtual}`);
+    apostaAtual=null;
+    document.querySelectorAll(".apostas button").forEach(x=>x.classList.remove("active"));
+    salvar();
+}
+
+function depositar(){
+    let v=parseFloat(deposito.value);
+    if(v<=0||isNaN(v)) return alert("Valor inválido");
+    usuarioAtual.saldo+=v;
+    usuarioAtual.stats.deposito+=v;
+    usuarioAtual.hist.unshift(`💳 +${v.toFixed(2)}`);
+    deposito.value="";
+    salvar();
+}
+
+function resetarSaldo(){
+    if(!confirm("Resetar saldo?")) return;
+    usuarioAtual.saldo=0;
+    usuarioAtual.stats={deposito:0,ganho:0,perda:0};
+    usuarioAtual.hist.unshift("🔄 Saldo resetado");
+    apostaAtual=null;
+    salvar();
+}
+
+function salvar(){
+    let users=getUsers();
+    users[users.findIndex(x=>x.user===usuarioAtual.user)]=usuarioAtual;
+    saveUsers(users);
+    atualizar();
+}
+
+function atualizar(){
+    saldo.value="R$ "+usuarioAtual.saldo.toFixed(2);
+    historico.innerHTML=usuarioAtual.hist.slice(0,4).map(h=>`<small>${h}</small><br>`).join("");
+    let s=usuarioAtual.stats,l=s.ganho-s.perda;
+    estatisticas.innerHTML=`
+    <small>
+    💳 ${s.deposito.toFixed(2)} |
+    📈 ${s.ganho.toFixed(2)} |
+    📉 ${s.perda.toFixed(2)}<br>
+    ${l>=0?"🟢 Lucro":"🔴 Prejuízo"}: ${Math.abs(l).toFixed(2)}
+    </small>`;
+}
+
+/* AUTO LOGIN */
+let l=localStorage.getItem("logado");
+if(l){
+    let u=getUsers().find(x=>x.user===l);
+    if(u){usuarioAtual=fix(u);abrirApp();}
+}
+</script>
+
+</body>
+</html>
